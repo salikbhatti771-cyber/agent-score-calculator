@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daraz Agent Score Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+button[onclick*="customize"],
+.customize,
+#customize,
+[class*="customize"] {
+  display: none !important;
+  pointer-events: none !important;
+}
+  :root {
+    --daraz: #f85606;
+    --daraz2: #ff7a00;
+    --daraz3: #e04000;
+    --daraz-light: rgba(248,86,6,0.15);
+    --daraz-border: rgba(248,86,6,0.3);
+    --bg: #0e0805;
+    --card: rgba(30,14,6,0.75);
+    --card2: rgba(40,18,8,0.85);
+    --border: rgba(248,86,6,0.18);
+    --border2: rgba(248,86,6,0.38);
+    --text: #ffffff;
+    --text2: #ffd4bc;
+    --text3: #f87843;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    background: #0e0805;
+  }
+
+  #bg-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    animation: fadeDown 0.7s ease both;
+  }
+
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+
+  .daraz-logo {
+    background: var(--daraz);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    padding: 6px 16px;
+    border-radius: 8px;
+    letter-spacing: 0.04em;
+    box-shadow: 0 4px 20px rgba(248,86,6,0.4);
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(248,86,6,0.12);
+    border: 1px solid var(--border2);
+    border-radius: 99px;
+    padding: 5px 14px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--daraz2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(26px, 4.5vw, 42px);
+    font-weight: 800;
+    color: #ffffff;
+    text-shadow: 0 0 40px rgba(248,86,6,0.35);
+    margin-bottom: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  header p {
+    font-size: 14px;
+    color: rgba(255,212,188,0.65);
+  }
+
+  .target-banner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s ease 0.05s both;
+  }
+
+  .target-box {
+    background: rgba(20,8,2,0.6);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .target-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: rgba(248,86,6,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+
+  .target-info .t-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 2px; }
+  .target-info .t-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+
+  .color-legend { display: flex; gap: 8px; flex-wrap: wrap; }
+  .legend-dot { display: flex; align-items: center; gap: 4px; font-size: 10px; color: rgba(255,255,255,0.55); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green { background: #4ade80; }
+  .dot-yellow { background: #fbbf24; }
+  .dot-red { background: #f87171; }
+
+  .target-pct { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--daraz2); margin-left: auto; }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    background: rgba(14,8,5,0.7);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 5px;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.6s ease 0.1s both;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: transparent;
+    color: rgba(255,255,255,0.4);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+
+  .tab.active {
+    background: linear-gradient(135deg, var(--daraz3), var(--daraz));
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(248,86,6,0.4);
+  }
+
+  .tab:not(.active):hover { background: rgba(248,86,6,0.1); color: #fff; }
+
+  .panel { display: none; animation: fadeUp 0.35s ease both; }
+  .panel.active { display: block; }
+
+  .section-card {
+    background: rgba(18,8,3,0.6);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.5rem;
+    animation: fadeUp 0.5s ease 0.15s both;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+
+  .section-header-left { display: flex; align-items: center; gap: 12px; }
+
+  .icon-wrap {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--daraz3), var(--daraz2));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+    box-shadow: 0 6px 20px rgba(248,86,6,0.3);
+  }
+
+  .section-header-text h2 { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: #fff; }
+  .section-header-text p { font-size: 12px; color: rgba(255,212,188,0.55); }
+
+  .live-target-badge {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+    background: rgba(248,86,6,0.1);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 8px 14px;
+    flex-shrink: 0;
+  }
+
+  .ltb-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; }
+  .ltb-val { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; }
+  .ltb-status { font-size: 11px; font-weight: 500; }
+
+  .formula-display { display: none; }
+
+  .sheet-wrap {
+    overflow-x: auto;
+    margin-bottom: 1.25rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  table.sheet { width: 100%; border-collapse: collapse; min-width: 480px; }
+
+  table.sheet th {
+    background: rgba(248,86,6,0.25);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px; font-weight: 600;
+    padding: 10px 12px; text-align: center;
+    border-right: 1px solid var(--border);
+    letter-spacing: 0.03em;
+  }
+
+  table.sheet th:last-child { border-right: none; background: rgba(248,86,6,0.18); }
+
+  table.sheet td {
+    background: rgba(14,8,3,0.5);
+    border-right: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    text-align: center; padding: 6px 8px;
+  }
+
+  table.sheet td:last-child { border-right: none; background: rgba(248,86,6,0.08); }
+
+  .emoji-row td { background: rgba(20,10,4,0.7) !important; font-size: 22px; padding: 8px 4px; border-top: none !important; }
+  .pill-row td { background: rgba(14,8,3,0.4) !important; padding: 5px 4px; }
+
+  .pill { display: inline-block; font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 99px; }
+  .pill-pos { background: rgba(74,222,128,0.15); color: #4ade80; border: 1px solid rgba(74,222,128,0.25); }
+  .pill-neg { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.25); }
+
+  table.sheet input[type="number"] {
+    width: 80px;
+    background: rgba(248,86,6,0.08);
+    border: 1.5px solid rgba(248,86,6,0.25);
+    border-radius: 8px;
+    color: #ffffff;
+    font-family: 'Syne', sans-serif;
+    font-size: 17px; font-weight: 700;
+    text-align: center; padding: 7px 4px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    -moz-appearance: textfield;
+  }
+
+  table.sheet input[type="number"]::-webkit-outer-spin-button,
+  table.sheet input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  table.sheet input[type="number"]:focus {
+    border-color: var(--daraz);
+    background: rgba(248,86,6,0.15);
+    box-shadow: 0 0 0 3px rgba(248,86,6,0.12);
+  }
+
+  .score-cell {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px; font-weight: 800; color: #fff;
+    min-width: 90px;
+    transition: color 0.4s;
+    padding: 4px 8px;
+    border-radius: 8px;
+    display: inline-block;
+  }
+
+  .result-strip {
+    background: rgba(25,10,3,0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+
+  .rs-stat { text-align: center; }
+  .rs-stat .lbl { font-size: 11px; color: rgba(255,212,188,0.55); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+  .rs-stat .val { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: #fff; transition: color 0.4s; }
+
+  .rs-bar-wrap { flex: 1; min-width: 120px; }
+  .rs-bar-label { font-size: 11px; color: rgba(255,212,188,0.55); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .progress-track { background: rgba(14,8,3,0.7); border-radius: 99px; height: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width 0.7s cubic-bezier(0.34,1.56,0.64,1); width: 0%; }
+
+  .feedback-msg { border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .fb-great { background: rgba(74,222,128,0.12); color: #4ade80; border: 1px solid rgba(74,222,128,0.2); }
+  .fb-ok    { background: rgba(251,191,36,0.12); color: #fbbf24; border: 1px solid rgba(251,191,36,0.2); }
+  .fb-bad   { background: rgba(248,113,113,0.12); color: #f87171; border: 1px solid rgba(248,113,113,0.2); }
+  .fb-empty { background: transparent; color: transparent; border: none; }
+
+  .needed-box {
+    margin-top: 12px;
+    background: rgba(248,86,6,0.07);
+    border: 1px solid rgba(248,86,6,0.25);
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .needed-box .nb-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+  .needed-box .nb-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .needed-box .nb-detail { font-size: 13px; color: rgba(255,212,188,0.8); line-height: 1.7; }
+  .needed-box .nb-highlight { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; }
+  .nb-green  { color: #4ade80; }
+  .nb-yellow { color: #fbbf24; }
+  .nb-red    { color: #f87171; }
+  .nb-orange { color: var(--daraz2); }
+
+  footer {
+    text-align: center;
+    margin-top: 2.5rem;
+    font-size: 12px;
+    color: rgba(248,86,6,0.35);
+    animation: fadeUp 0.7s ease 0.4s both;
+  }
+
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeUp   { from { opacity:0; transform:translateY(20px);  } to { opacity:1; transform:translateY(0); } }
+
+  @media (max-width: 520px) {
+    .result-strip { flex-direction: column; align-items: flex-start; }
+    .feedback-msg { white-space: normal; }
+    .target-banner { grid-template-columns: 1fr; }
+    .section-header { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="container">
+
+  <header>
+    <div class="logo-wrap">
+      <div class="daraz-logo">daraz</div>
+      <div class="logo-badge">
+  <img src="https://upload.wikimedia.org/wikipedia/commons/2/2e/Daraz_Logo.png" style="height:18px; margin-right:6px;">
+  Daraz Agent Portal
+</div>
+    </div>
+    <h1>Agent Score Calculator</h1>
+    <p>Enter your ratings — score will calculate automatically</p>
+  </header>
+
+  <div class="target-banner">
+    <div class="target-box">
+      <div class="target-icon">💬</div>
+      <div class="target-info">
+        <div class="t-label">Live Chat Target</div>
+        <div class="t-name">91% Required</div>
+        <div class="color-legend">
+          <div class="legend-dot"><div class="dot dot-green"></div>91%+ On Target</div>
+          <div class="legend-dot"><div class="dot dot-yellow"></div>89–90% Near</div>
+          <div class="legend-dot"><div class="dot dot-red"></div>&lt;89% Below</div>
+        </div>
+      </div>
+      <div class="target-pct">91%</div>
+    </div>
+    <div class="target-box">
+      <div class="target-icon">📞</div>
+      <div class="target-info">
+        <div class="t-label">Inbound Target</div>
+        <div class="t-name">97% Required</div>
+        <div class="color-legend">
+          <div class="legend-dot"><div class="dot dot-green"></div>97%+ On Target</div>
+          <div class="legend-dot"><div class="dot dot-yellow"></div>96% Near</div>
+          <div class="legend-dot"><div class="dot dot-red"></div>&lt;96% Below</div>
+        </div>
+      </div>
+      <div class="target-pct">97%</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('livechat', this)">💬 Live Chat</button>
+    <button class="tab" onclick="switchTab('inbound', this)">📞 Inbound</button>
+  </div>
+
+  <!-- LIVE CHAT -->
+  <div class="panel active" id="panel-livechat">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-header-left">
+          <div class="icon-wrap">💬</div>
+          <div class="section-header-text">
+            <h2>Live Chat Rating</h2>
+            <p>Enter your ratings below</p>
+          </div>
+        </div>
+        <div class="live-target-badge">
+          <div class="ltb-label">Your Score</div>
+          <div class="ltb-val" id="lc-ltb-val">—</div>
+          <div class="ltb-status" id="lc-ltb-status"></div>
+        </div>
+      </div>
+
+      <div class="sheet-wrap">
+        <table class="sheet">
+          <thead>
+            <tr>
+              <th>Excellent</th><th>Good</th><th>Normal</th><th>UnSatisfy</th><th>Very UnSatisfy</th><th>Total %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="emoji-row">
+              <td>🤩</td><td>😊</td><td>😐</td><td>😞</td><td>😡</td><td>📊</td>
+            </tr>
+            <tr class="pill-row">
+              <td><span class="pill pill-pos">Positive</span></td>
+              <td><span class="pill pill-pos">Positive</span></td>
+              <td><span class="pill pill-neg">Negative</span></td>
+              <td><span class="pill pill-neg">Negative</span></td>
+              <td><span class="pill pill-neg">Negative</span></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td><input type="number" id="lc-e" min="0" placeholder="0" oninput="calcLC()"></td>
+              <td><input type="number" id="lc-g" min="0" placeholder="0" oninput="calcLC()"></td>
+              <td><input type="number" id="lc-n" min="0" placeholder="0" oninput="calcLC()"></td>
+              <td><input type="number" id="lc-b" min="0" placeholder="0" oninput="calcLC()"></td>
+              <td><input type="number" id="lc-vb" min="0" placeholder="0" oninput="calcLC()"></td>
+              <td><span class="score-cell" id="lc-score">—</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="result-strip">
+        <div class="rs-stat">
+          <div class="lbl">Positive</div>
+          <div class="val" id="lc-pos" style="color:#4ade80;">—</div>
+        </div>
+        <div class="rs-stat">
+          <div class="lbl">Negative</div>
+          <div class="val" id="lc-neg" style="color:#f87171;">—</div>
+        </div>
+        <div class="rs-stat">
+          <div class="lbl">Total</div>
+          <div class="val" id="lc-total">—</div>
+        </div>
+        <div class="rs-bar-wrap">
+          <div class="rs-bar-label">Score Progress</div>
+          <div class="progress-track"><div class="progress-fill" id="lc-bar"></div></div>
+        </div>
+        <div class="feedback-msg fb-empty" id="lc-fb">—</div>
+      </div>
+
+      <div class="needed-box" id="lc-needed-box" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- INBOUND -->
+  <div class="panel" id="panel-inbound">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-header-left">
+          <div class="icon-wrap">📞</div>
+          <div class="section-header-text">
+            <h2>Inbound Rating</h2>
+            <p>Enter your ratings below</p>
+          </div>
+        </div>
+        <div class="live-target-badge">
+          <div class="ltb-label">Your Score</div>
+          <div class="ltb-val" id="ib-ltb-val">—</div>
+          <div class="ltb-status" id="ib-ltb-status"></div>
+        </div>
+      </div>
+
+      <div class="sheet-wrap">
+        <table class="sheet">
+          <thead>
+            <tr>
+              <th>Rating 1</th><th>Rating 2</th><th>Rating 3</th><th>Rating 4</th><th>Rating 5</th><th>Total %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="emoji-row">
+              <td>😡</td><td>😞</td><td>😐</td><td>😊</td><td>🤩</td><td>📊</td>
+            </tr>
+            <tr class="pill-row">
+              <td><span class="pill pill-neg">Negative</span></td>
+              <td><span class="pill pill-neg">Negative</span></td>
+              <td><span class="pill pill-neg">Negative</span></td>
+              <td><span class="pill pill-pos">Positive</span></td>
+              <td><span class="pill pill-pos">Positive</span></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td><input type="number" id="ib-1" min="0" placeholder="0" oninput="calcIB()"></td>
+              <td><input type="number" id="ib-2" min="0" placeholder="0" oninput="calcIB()"></td>
+              <td><input type="number" id="ib-3" min="0" placeholder="0" oninput="calcIB()"></td>
+              <td><input type="number" id="ib-4" min="0" placeholder="0" oninput="calcIB()"></td>
+              <td><input type="number" id="ib-5" min="0" placeholder="0" oninput="calcIB()"></td>
+              <td><span class="score-cell" id="ib-score">—</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="result-strip">
+        <div class="rs-stat">
+          <div class="lbl">Positive</div>
+          <div class="val" id="ib-pos" style="color:#4ade80;">—</div>
+        </div>
+        <div class="rs-stat">
+          <div class="lbl">Negative</div>
+          <div class="val" id="ib-neg" style="color:#f87171;">—</div>
+        </div>
+        <div class="rs-stat">
+          <div class="lbl">Total</div>
+          <div class="val" id="ib-total">—</div>
+        </div>
+        <div class="rs-bar-wrap">
+          <div class="rs-bar-label">Score Progress</div>
+          <div class="progress-track"><div class="progress-fill" id="ib-bar"></div></div>
+        </div>
+        <div class="feedback-msg fb-empty" id="ib-fb">—</div>
+      </div>
+
+      <div class="needed-box" id="ib-needed-box" style="display:none;"></div>
+    </div>
+  </div>
+
+  <footer>Daraz Customer Support Team &nbsp;·&nbsp; Agent Score Calculator</footer>
+</div>
+
+<script>
+// ── Animated Background (fire/ember particles — Daraz orange theme) ──
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+
+function mkP() {
+  return {
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: Math.random() * 2 + 0.3,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3,
+    alpha: Math.random() * 0.55 + 0.08,
+    hue: Math.random() > 0.6 ? 'rgba(248,86,6,' : (Math.random() > 0.5 ? 'rgba(255,140,0,' : 'rgba(255,60,0,')
+  };
+}
+
+function initP() { particles = []; for (let i = 0; i < 120; i++) particles.push(mkP()); }
+
+function drawBg() {
+  // Deep dark warm bg
+  const g = ctx.createRadialGradient(W * 0.3, H * 0.25, 0, W * 0.3, H * 0.25, W * 0.75);
+  g.addColorStop(0, '#1c0800');
+  g.addColorStop(0.5, '#0e0503');
+  g.addColorStop(1, '#080200');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Glow orbs
+  [
+    { x: W * 0.1,  y: H * 0.15, r: 300, c: 'rgba(220,64,0,0.1)' },
+    { x: W * 0.88, y: H * 0.8,  r: 240, c: 'rgba(248,86,6,0.08)' },
+    { x: W * 0.55, y: H * 0.5,  r: 200, c: 'rgba(180,50,0,0.05)' },
+  ].forEach(o => {
+    const g2 = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
+    g2.addColorStop(0, o.c); g2.addColorStop(1, 'transparent');
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  });
+}
+
+function animLoop() {
+  ctx.clearRect(0, 0, W, H);
+  drawBg();
+
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+    if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.hue + p.alpha + ')';
+    ctx.fill();
+  });
+
+  // Connect nearby
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x, dy = particles[i].y - particles[j].y;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 85) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(248,86,6,${0.06 * (1 - d / 85)})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(animLoop);
+}
+
+resize(); initP(); animLoop();
+window.addEventListener('resize', () => { resize(); initP(); });
+
+// ── Score Logic ───────────────────────────────────────────────────
+function getVal(id) { const v = parseInt(document.getElementById(id).value); return (isNaN(v) || v < 0) ? 0 : v; }
+
+function lcColor(p) { return p >= 91 ? '#4ade80' : p >= 89 ? '#fbbf24' : '#f87171'; }
+function ibColor(p) { return p >= 97 ? '#4ade80' : p >= 96 ? '#fbbf24' : '#f87171'; }
+
+function lcFeedback(p) {
+  if (p >= 91) return { msg: '🎯 Target Achieved! Great work!', cls: 'fb-great' };
+  if (p >= 89) return { msg: '⚡ Almost there! 91% target is close', cls: 'fb-ok' };
+  return { msg: '⚠️ Target is 91% — keep improving!', cls: 'fb-bad' };
+}
+
+function ibFeedback(p) {
+  if (p >= 97) return { msg: '🎯 Target Achieved! Great work!', cls: 'fb-great' };
+  if (p >= 96) return { msg: '⚡ Almost there! 97% target is close', cls: 'fb-ok' };
+  return { msg: '⚠️ Target is 97% — keep improving!', cls: 'fb-bad' };
+}
+
+function neededToReach(pos, total, target) {
+  if (target >= 100) return null;
+  const n = Math.ceil((target * total - 100 * pos) / (100 - target));
+  return n > 0 ? n : 0;
+}
+
+function updateNeeded(prefix, pos, total, pct, target, colorFn) {
+  const box = document.getElementById(prefix + '-needed-box');
+  const color = colorFn(pct);
+  const colorClass = color === '#4ade80' ? 'nb-green' : color === '#fbbf24' ? 'nb-yellow' : 'nb-red';
+
+  if (color === '#4ade80') {
+    box.style.display = 'flex';
+    box.innerHTML = `<div class="nb-icon">🎯</div><div><div class="nb-title">Target Achieved!</div><div class="nb-detail">Your score is <span class="nb-highlight nb-green">${pct}%</span> — you are above the <span class="nb-highlight nb-orange">${target}%</span> target. Keep it up!</div></div>`;
+  } else {
+    const needed = neededToReach(pos, total, target);
+    box.style.display = 'flex';
+    box.innerHTML = `<div class="nb-icon">💡</div><div><div class="nb-title">How to Reach Your Target</div><div class="nb-detail">Current score: <span class="nb-highlight ${colorClass}">${pct}%</span> &nbsp;|&nbsp; Target: <span class="nb-highlight nb-orange">${target}%</span><br>Gain <span class="nb-highlight ${colorClass}">${needed} more positive rating${needed === 1 ? '' : 's'}</span> on top of your current <strong>${total}</strong> total ratings to reach your target. 🚀</div></div>`;
+  }
+}
+
+function updateUI(prefix, pos, neg, total, pct, hasData, colorFn, feedbackFn, target) {
+  const scoreEl = document.getElementById(prefix + '-score');
+  const ltbVal  = document.getElementById(prefix + '-ltb-val');
+  const ltbStat = document.getElementById(prefix + '-ltb-status');
+  const box     = document.getElementById(prefix + '-needed-box');
+
+  if (!hasData) {
+    scoreEl.textContent = '—'; scoreEl.style.color = '#fff'; scoreEl.style.background = 'transparent'; scoreEl.style.border = 'none';
+    document.getElementById(prefix + '-pos').textContent = '—';
+    document.getElementById(prefix + '-neg').textContent = '—';
+    document.getElementById(prefix + '-total').textContent = '—';
+    document.getElementById(prefix + '-bar').style.width = '0%';
+    const fb = document.getElementById(prefix + '-fb');
+    fb.textContent = '—'; fb.className = 'feedback-msg fb-empty';
+    ltbVal.textContent = '—'; ltbVal.style.color = '#fff';
+    ltbStat.textContent = ''; ltbStat.style.color = '';
+    if (box) box.style.display = 'none';
+    return;
+  }
+
+  const color = colorFn(pct);
+  scoreEl.textContent = pct + '%';
+  scoreEl.style.color = color;
+  scoreEl.style.background = color + '18';
+  scoreEl.style.border = `1px solid ${color}33`;
+
+  document.getElementById(prefix + '-pos').textContent = pos;
+  document.getElementById(prefix + '-neg').textContent = neg;
+  document.getElementById(prefix + '-total').textContent = total;
+
+  const bar = document.getElementById(prefix + '-bar');
+  bar.style.width = pct + '%';
+  bar.style.background = `linear-gradient(90deg, ${color}88, ${color})`;
+  bar.style.boxShadow = `0 0 8px ${color}55`;
+
+  const fb = feedbackFn(pct);
+  const fbEl = document.getElementById(prefix + '-fb');
+  fbEl.textContent = fb.msg; fbEl.className = 'feedback-msg ' + fb.cls;
+
+  ltbVal.textContent = pct + '%'; ltbVal.style.color = color;
+  if (color === '#4ade80') { ltbStat.textContent = '✓ On Target'; ltbStat.style.color = '#4ade80'; }
+  else if (color === '#fbbf24') { ltbStat.textContent = '≈ Near Target'; ltbStat.style.color = '#fbbf24'; }
+  else { ltbStat.textContent = '✗ Below Target'; ltbStat.style.color = '#f87171'; }
+
+  updateNeeded(prefix, pos, total, pct, target, colorFn);
+}
+
+function calcLC() {
+  const e=getVal('lc-e'), g=getVal('lc-g'), n=getVal('lc-n'), b=getVal('lc-b'), vb=getVal('lc-vb');
+  const pos=e+g, neg=n+b+vb, total=pos+neg;
+  const pct=total===0?0:Math.round((pos/total)*100);
+  updateUI('lc', pos, neg, total, pct, (e||g||n||b||vb), lcColor, lcFeedback, 91);
+}
+
+function calcIB() {
+  const r1=getVal('ib-1'), r2=getVal('ib-2'), r3=getVal('ib-3'), r4=getVal('ib-4'), r5=getVal('ib-5');
+  const pos=r4+r5, neg=r1+r2+r3, total=pos+neg;
+  const pct=total===0?0:Math.round((pos/total)*100);
+  updateUI('ib', pos, neg, total, pct, (r1||r2||r3||r4||r5), ibColor, ibFeedback, 97);
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+</script>
+</body>
+</html>
